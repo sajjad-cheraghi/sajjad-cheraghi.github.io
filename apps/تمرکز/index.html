@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>پروتکل تمرکز آهنین</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="js/stages.js"></script>
+  <script src="js/loadJSON.js"></script>
+  <script src="js/show_title.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/report_table.js"></script>
+  <script src="js/math_lib.js"></script>
+
+</head>
+
+<body>
+
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>⚡ تمرکز آهنین</h1>
+        <div id="titletarget"></div>
+        <div class="sub">سیستم فشار کنترل‌شده، آرام‌سازی، پاداش و حذف اصطکاک</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span class="badge" id="stepBadge">شروع</span>
+        <div class="top-tools no-print">
+          <button type="button" class="secondary" onclick="showReport()">📊 گزارش</button>
+          <button type="button" class="secondary" onclick="newFocus()">＋ تمرکز جدید</button>
+          <button type="button" class="secondary" onclick="saveJSON()">💾 ذخیره JSON</button>
+          <button type="button" class="secondary" onclick="document.getElementById('loadFile').click()">↥ بارگذاری JSON</button>
+          <input id="loadFile" type="file" accept=".json,application/json" hidden onchange="loadJSON(event)">
+        </div>
+      </div>
+    </div>
+    <div class="progress">
+      <div class="bar" id="bar"></div>
+    </div>
+
+    <section id="setup" class="card" style="margin-top:18px">
+      <h2>شروع جلسه</h2>
+      <div class="grid">
+        <div><label>نام کار</label><input id="job" placeholder="مثلاً ساخت صفحه محصول جدید"></div>
+        <div><label>مزیت / دلیل انجام</label><input id="benefit" placeholder="چرا این کار ارزش دارد؟"></div>
+        <div><label>رقیب / معیار رقابتی</label><input id="rival" placeholder="مثلاً از دیروز بهتر، یا جلوتر از رقیب">
+        </div>
+        <div><label>هدف مالی امروز (اختیاری)</label><input id="money" placeholder="مثلاً 2,000,000 تومان"></div>
+      </div>
+      <div class="actions"><span class="note">گزارش در مرورگر ذخیره می‌شود و بعداً می‌توانی JSON آن را دانلود
+          کنی.</span><button onclick="start()">شروع پروتکل →</button></div>
+    </section>
+
+    <main id="app" class="hidden"></main>
+  </div>
+
+  <script>
+    let state = { version: 4, i: 0, started: null, finished: null, job: "", benefit: "", rival: "", money: "", logs: [], interval: null, audio: null, view: "setup" };
+
+  
+    function collect() { const l=ensureLog(); l.checks=[...document.querySelectorAll("[data-check]")].map(x=>x.checked); l.note=document.getElementById("note")?.value||""; l.reports=[...document.querySelectorAll("[data-report-title]")].map((x,i)=>({title:x.value.trim(),time_min:Math.max(0,Number(document.querySelectorAll("[data-report-min]")[i]?.value)||0)})).filter(x=>x.title||x.time_min); if(l.startedAt&&!l.endedAt) updateTimes(l); }
+    function start() { state.started=state.started||new Date().toISOString(); state.finished=null; state.job=document.getElementById("job").value.trim()||"کار بدون نام"; state.benefit=document.getElementById("benefit").value.trim(); state.rival=document.getElementById("rival").value.trim(); state.money=document.getElementById("money").value.trim(); state.i=0; if(!Array.isArray(state.logs)) state.logs=[]; state.view="path"; document.getElementById("setup").classList.add("hidden"); document.getElementById("app").classList.remove("hidden"); render(); autosave(); }
+    function render() { stopClock(); const s=stages[state.i],l=ensureLog(); updateTimes(l); state.view="path"; document.getElementById("stepBadge").textContent=`مرحله ${state.i+1} از ${stages.length}`; document.getElementById("bar").style.width=(state.i/stages.length*100)+"%"; show_title("titletarget"); document.getElementById("app").innerHTML=`<section class="card">
+      <span class="badge">${esc(s.tag)}</span><h2 class="slide-title">${esc(s.title)}</h2><div class="guide">💡 ${esc(s.guide)}</div>
+      ${s.img?`<img class="media" src="${esc(s.img)}" alt="" onerror="this.outerHTML='<div class=placeholder>تصویر مرحله<br>در پوشه assets قرار بگیرد</div>'">`:""}
+      <div class="timer"><div class="time ${l.overtimeSeconds>0?"overtime":""}" id="time">${l.overtimeSeconds>0?"-"+fmt(l.overtimeSeconds):fmt(Math.max(0,l.plannedSeconds-l.actualSeconds))}</div><small id="timerHint">${l.overtimeSeconds>0?"⚠️ خارج از زمان؛ ادامه کار ثبت می‌شود.":"زمان برنامه‌ریزی‌شده: "+s.mins+" دقیقه"}</small>
+      <div class="timer-controls">${l.startedAt?`<span class="note">● رکورد در حال ثبت است؛ توقف و ریست ندارد.</span>`:`<button class="secondary" onclick="startRecord()">▶ شروع رکورد</button>`}</div></div>
+      <div class="checks">${s.checks.map((x,j)=>`<label class="check"><input type="checkbox" data-check="${j}" ${l.checks[j]?"checked":""}> ${esc(x)}</label>`).join("")}</div>
+      ${state.i>=4?`<label>یادداشت / خروجی این مرحله</label><textarea id="note">${esc(l.note)}</textarea>`:""}
+      <div class="reports"><div class="reports-head"><strong>گزارش اتلاف وقت</strong><span class="report-total">جمع: <b id="reportTotal">${l.reports.reduce((a,r)=>a+(Number(r.time_min)||0),0)}</b> دقیقه</span></div><div id="reportList">${l.reports.map((r,j)=>`<div class="report-row"><input data-report-title placeholder="عنوان گزارش، مثلاً مزاحمت همسایه" value="${esc(r.title)}"><input data-report-min type="number" min="0" step="1" placeholder="دقیقه" value="${Number(r.time_min)||0}"><button type="button" class="secondary" onclick="removeReport(${j})">×</button></div>`).join("")}</div><button type="button" class="secondary" onclick="addReport()">+ گزارش</button></div>
+      <div class="stage-actions"><button type="button" class="secondary" onclick="showReport()">📊 گزارش</button><div class="left-actions"><button type="button" class="back" onclick="back()">→ مرحله قبل</button></div><button type="button" class="next" id="next" onclick="next()">مرحله بعد ←</button></div></section>`; if(l.overtimeSeconds>0) document.getElementById("next").classList.add("pulse"); if(l.startedAt&&!l.endedAt) startClock(); }
+    function startRecord() { const l=ensureLog(); if(!l.startedAt) l.startedAt=new Date().toISOString(); updateTimes(l); autosave(); render(); }
+    function refreshClock() { const l=ensureLog(); if(!l.startedAt||l.endedAt)return; updateTimes(l); const e=document.getElementById("time"); if(e){e.textContent=l.overtimeSeconds>0?"-"+fmt(l.overtimeSeconds):fmt(Math.max(0,l.plannedSeconds-l.actualSeconds));e.classList.toggle("overtime",l.overtimeSeconds>0)} const h=document.getElementById("timerHint");if(h)h.textContent=l.overtimeSeconds>0?"⚠️ خارج از زمان؛ ادامه کار ثبت می‌شود.":"زمان برنامه‌ریزی‌شده: "+stages[state.i].mins+" دقیقه";if(l.actualSeconds===l.plannedSeconds)alarm();if(l.overtimeSeconds>0)startLoop();autosave(); }
+    function startClock(){ stopClock(); state.interval=setInterval(refreshClock,1000); refreshClock(); }
+    function stopClock(){ if(state.interval)clearInterval(state.interval);state.interval=null; }
+    function addReport(){collect();ensureLog().reports.push({title:"",time_min:0});render();setTimeout(()=>{let x=document.querySelectorAll("[data-report-title]");x[x.length-1]?.focus()},0)}
+    function removeReport(j){collect();ensureLog().reports.splice(j,1);render()}
+    function next(){collect();stopClock();stopLoop();const l=ensureLog();if(l.startedAt&&!l.endedAt){l.endedAt=new Date().toISOString();updateTimes(l)}if(state.i<stages.length-1){state.i++;render();autosave()}else{state.finished=new Date().toISOString();document.getElementById("bar").style.width="100%";renderReport();autosave()}}
+    function back(){collect();stopClock();stopLoop();if(state.i===0){showSetup();return}state.i--;render();autosave()}
+    function showSetup(){document.getElementById("app").classList.add("hidden");document.getElementById("setup").classList.remove("hidden");document.getElementById("job").value=state.job||"";document.getElementById("benefit").value=state.benefit||"";document.getElementById("rival").value=state.rival||"";document.getElementById("money").value=state.money||"";document.getElementById("stepBadge").textContent="شروع";document.getElementById("bar").style.width="0%";state.view="setup";autosave()}
+    function showReport(){collect();state.view="report";document.getElementById("setup").classList.add("hidden");document.getElementById("app").classList.remove("hidden");renderReport();autosave();}
+    function backToPath(){state.view="path";document.getElementById("setup").classList.add("hidden");document.getElementById("app").classList.remove("hidden");render();autosave();}
+    function newFocus(){stopClock();stopLoop();if(!confirm("تمرکز فعلی و گزارش‌های آن کنار گذاشته شود و یک هدف جدید ساخته شود؟"))return;state={version:3,i:0,started:null,finished:null,job:"",benefit:"",rival:"",money:"",logs:[],interval:null,audio:null,view:"setup"};try{localStorage.removeItem("ironFocusDraft")}catch(e){}showSetup();}
+    function cleanState(){let x=JSON.parse(JSON.stringify(state));x.interval=null;x.audio=null;if(x.logs)x.logs.forEach(l=>{if(l?.startedAt&&!l.endedAt)updateTimes(l)});return x}
+    function autosave(){try{localStorage.setItem("ironFocusDraft",JSON.stringify(cleanState()))}catch(e){}}
+    function saveJSON(){collect();autosave();let blob=new Blob([JSON.stringify(cleanState(),null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="iron-focus-"+new Date().toISOString().slice(0,10)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+    function normalizeLoadedState(x){if(!x||typeof x!=="object")throw new Error("ساختار JSON نامعتبر است");if(!Array.isArray(x.logs))throw new Error("logs وجود ندارد");const i=Number.isInteger(x.i)?x.i:0;if(i<0||i>=stages.length)throw new Error("شماره مرحله نامعتبر است");const logs=stages.map((s,idx)=>{const old=x.logs[idx]||{},checks=Array.isArray(old.checks)?old.checks.slice(0,s.checks.length):[];while(checks.length<s.checks.length)checks.push(false);return{stage:s.title,plannedSeconds:Number.isFinite(old.plannedSeconds)?old.plannedSeconds:s.mins*60,actualSeconds:Number.isFinite(old.actualSeconds)?Math.max(0,old.actualSeconds):0,overtimeSeconds:Number.isFinite(old.overtimeSeconds)?Math.max(0,old.overtimeSeconds):0,checks:checks.map(Boolean),note:typeof old.note==="string"?old.note:"",reports:Array.isArray(old.reports)?old.reports.map(r=>({title:typeof r?.title==="string"?r.title:"",time_min:Number.isFinite(Number(r?.time_min))?Math.max(0,Number(r.time_min)):0})).filter(r=>r.title||r.time_min):[],startedAt:old.startedAt||null,endedAt:old.endedAt||null,timerCompleted:Boolean(old.timerCompleted)}});return{...state,version:4,i,started:x.started||null,finished:x.finished||null,job:typeof x.job==="string"?x.job:"",benefit:typeof x.benefit==="string"?x.benefit:"",rival:typeof x.rival==="string"?x.rival:"",money:typeof x.money==="string"?x.money:"",logs,interval:null,audio:null,view:x.view||"path"}}
+    function restoreDraft(){try{const raw=localStorage.getItem("ironFocusDraft");if(!raw)return;state=normalizeLoadedState(JSON.parse(raw));if(state.job||state.logs.some(Boolean)){document.getElementById("setup").classList.add("hidden");document.getElementById("app").classList.remove("hidden");if(state.view==="report")renderReport();else render()}}catch(e){}}
+    document.addEventListener("input",()=>{try{collect();autosave()}catch(e){}});document.addEventListener("change",()=>{try{collect();autosave()}catch(e){}});window.addEventListener("beforeunload",()=>{try{collect();autosave()}catch(e){}});window.addEventListener("load",restoreDraft);
+  </script>
+</body>
+
+</html>
+
+
+

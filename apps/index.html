@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>میز ابزارها</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-soft: #f7f7f8;
+    --border: #e5e7eb;
+    --text: #202123;
+    --muted: #6b7280;
+    --accent: #10a37f;
+    --accent-soft: #e8f7f2;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.035);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+    font-size: 14px; line-height: 1.8;
+  }
+  .shell { width: min(900px, calc(100% - 36px)); margin: 0 auto; padding: 52px 0 64px; }
+  .topline { display:flex; align-items:center; gap:12px; margin-bottom:40px; }
+  .logo {
+    width:42px; height:42px; display:grid; place-items:center; border-radius:14px;
+    color:#fff; background:#202123; font-size:21px; font-weight:700;
+  }
+  .brand { font-weight:700; font-size:15px; }
+  .brand small { display:block; color:var(--muted); font-size:12px; font-weight:400; }
+  .hero { margin-bottom:28px; }
+  h1 { font-size:clamp(27px, 4vw, 36px); line-height:1.4; margin:0 0 8px; letter-spacing:-.7px; }
+  .subtitle { color:var(--muted); margin:0; font-size:14px; }
+  .toolbar { display:flex; gap:10px; margin:26px 0 18px; }
+  .search-wrap { position:relative; flex:1; }
+  .search-icon { position:absolute; right:14px; top:50%; transform:translateY(-50%); color:#8b9098; pointer-events:none; }
+  input {
+    width:100%; border:1px solid var(--border); border-radius:13px; padding:12px 42px 12px 14px;
+    background:var(--surface-soft); color:var(--text); font:inherit; outline:none; transition:.15s;
+  }
+  input:focus { border-color:#a7dccc; box-shadow:0 0 0 3px rgba(16,163,127,.10); background:#fff; }
+  .count { color:var(--muted); font-size:12px; padding:0 3px 12px; }
+  .cards { display:flex; flex-direction:column; gap:10px; }
+  .tool-card {
+    display:flex; align-items:center; gap:16px; padding:17px 18px; min-height:96px;
+    border:1px solid var(--border); border-radius:16px; text-decoration:none; color:inherit;
+    background:var(--surface); transition:border-color .16s, box-shadow .16s, transform .16s;
+  }
+  .tool-card:hover { border-color:#c8dcd6; box-shadow:var(--shadow); transform:translateY(-1px); }
+  .tool-card:focus-visible { outline:3px solid rgba(16,163,127,.28); outline-offset:2px; }
+  .tool-icon {
+    flex:0 0 48px; width:48px; height:48px; display:grid; place-items:center;
+    border-radius:14px; background:var(--accent-soft); color:#087e61;
+  }
+  .tool-icon svg { width:23px; height:23px; }
+  .tool-copy { flex:1; min-width:0; }
+  .tool-name { display:block; font-size:15px; font-weight:700; margin-bottom:2px; }
+  .tool-description { display:block; color:var(--muted); font-size:13px; line-height:1.8; }
+  .card-end { display:flex; align-items:center; gap:8px; color:#9297a0; flex-shrink:0; }
+  .new-tab { font-size:11px; white-space:nowrap; opacity:0; transition:opacity .15s; }
+  .tool-card:hover .new-tab, .tool-card:focus-visible .new-tab { opacity:1; }
+  .arrow { font-size:20px; line-height:1; }
+  .empty { display:none; text-align:center; color:var(--muted); padding:38px 12px; border:1px dashed var(--border); border-radius:16px; }
+  footer { margin-top:30px; text-align:center; color:#9ca3af; font-size:11px; }
+  @media (max-width:560px) {
+    .shell { width:calc(100% - 24px); padding-top:28px; }
+    .topline { margin-bottom:30px; }
+    .tool-card { padding:14px 12px; gap:12px; min-height:88px; }
+    .tool-icon { flex-basis:42px; width:42px; height:42px; border-radius:12px; }
+    .tool-description { font-size:12px; }
+    .new-tab { display:none; }
+    .card-end { gap:2px; }
+  }
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="topline">
+    <div class="logo" aria-hidden="true">م</div>
+    <div class="brand">میز ابزارها<small>دسترسی سریع به ابزارهای کاری</small></div>
+  </header>
+
+  <section class="hero">
+    <h1>میز ابزارها</h1>
+    <p class="subtitle">ابزار موردنظرت رو پیدا کن و مستقیم واردش شو.</p>
+  </section>
+
+  <div class="toolbar">
+    <label class="search-wrap">
+      <span class="search-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+      </span>
+      <input id="search" type="search" placeholder="جست‌وجو بین ابزارها..." autocomplete="off" aria-label="جست‌وجو بین ابزارها">
+    </label>
+  </div>
+
+  <div class="count" id="count" aria-live="polite"></div>
+  <nav class="cards" id="cards" aria-label="فهرست ابزارها"></nav>
+  <div class="empty" id="empty">ابزاری با این عبارت پیدا نشد.</div>
+  <footer>میز ابزارها · همه ابزارها در یک نقطه</footer>
+</main>
+
+<script>
+/*
+  فقط این فهرست را ویرایش کن:
+  - url می‌تواند مسیر نسبی مثل "tags/ss" یا آدرس کامل مثل "https://example.com" باشد.
+  - مسیرهای نسبی نسبت به آدرس همین صفحه باز می‌شوند.
+*/
+const links = [
+  {
+    name: "مدیریت تگ",
+    description: "تگ‌های خود را مدیریت کنید، مشکلات تایپی را پیدا کنید و آن‌ها را مرتب کنید.",
+    url: "tags"
+  },
+  {
+    name: "مدیریت تمرکز",
+    description: "یه برنامه ریزی دقیق با تمرکز 100 درصدی بدون حواسپرتی",
+    url: "تمرکز"
+  },
+  // ابزارهای بعدی را به همین شکل اضافه کن:
+  // { name: "نام ابزار", description: "توضیح کوتاه ابزار", url: "tools/example" },
+];
+
+const cards = document.getElementById("cards");
+const search = document.getElementById("search");
+const count = document.getElementById("count");
+const empty = document.getElementById("empty");
+
+const iconMarkup = `
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+  <path d="M8 9h8M8 13h5M8 17h3"></path>
+</svg>`;
+
+function makeCard(item) {
+  const a = document.createElement("a");
+  a.className = "tool-card";
+  a.href = item.url;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.setAttribute("aria-label", item.name + " — باز شدن در زبانه جدید");
+
+  const icon = document.createElement("span");
+  icon.className = "tool-icon";
+  icon.innerHTML = iconMarkup;
+
+  const copy = document.createElement("span");
+  copy.className = "tool-copy";
+
+  const name = document.createElement("span");
+  name.className = "tool-name";
+  name.textContent = item.name || "ابزار بدون نام";
+
+  const description = document.createElement("span");
+  description.className = "tool-description";
+  description.textContent = item.description || "";
+
+  const end = document.createElement("span");
+  end.className = "card-end";
+  end.innerHTML = '<span class="new-tab">باز کردن در زبانه جدید</span><span class="arrow" aria-hidden="true">↖</span>';
+
+  copy.append(name, description);
+  a.append(icon, copy, end);
+  return a;
+}
+
+function render() {
+  const query = search.value.trim().toLocaleLowerCase("fa");
+  const filtered = links.filter(item =>
+    (item.name || "").toLocaleLowerCase("fa").includes(query) ||
+    (item.description || "").toLocaleLowerCase("fa").includes(query)
+  );
+
+  cards.replaceChildren();
+  filtered.forEach(item => cards.appendChild(makeCard(item)));
+  count.textContent = `${filtered.length} ابزار`;
+  empty.style.display = filtered.length ? "none" : "block";
+}
+
+search.addEventListener("input", render);
+render();
+</script>
+</body>
+</html>

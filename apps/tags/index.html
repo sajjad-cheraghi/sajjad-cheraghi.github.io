@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدیریت و پاک‌سازی تگ‌ها</title>
+<style>
+:root{--bg:#f7f7f8;--panel:#fff;--text:#252525;--muted:#737373;--line:#e5e5e5;--red:#b42318;--redbg:#fff0ef;--green:#16803c;--greenbg:#eaf7ee;--focus:#b8c7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 Tahoma,Arial,sans-serif}
+.wrap{max-width:1000px;margin:36px auto;padding:0 18px}.heading{margin-bottom:20px}.heading h1{font-size:24px;margin:0 0 5px}.heading p{margin:0;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 1px 2px #00000005}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.panel-head h2{font-size:17px;margin:0}
+button{font:inherit;border:1px solid var(--line);border-radius:9px;background:white;color:var(--text);padding:8px 13px;cursor:pointer;transition:background .15s,border-color .15s}button:hover{background:#f5f5f5}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.small-danger{font-size:13px;color:var(--red);border-color:#f0c7c4}.stats{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0 15px}.stat{background:#f7f7f7;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13px}.stat strong{font-size:15px;margin-right:5px}.stat.bad{color:var(--red);background:var(--redbg);border-color:#f3cecb}
+.tag-area{min-height:120px;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;align-content:flex-start;align-items:center;flex-wrap:wrap;gap:8px;background:#fff;cursor:text}
+.tag-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid #d9d9d9;background:#f8f8f8;border-radius:9px;padding:4px 7px 4px 5px;direction:ltr;min-height:36px}
+.tag-chip.invalid,.tag-chip.duplicate{border-color:#e9a6a1;background:var(--redbg);color:var(--red)}
+.tag-text{outline:none;white-space:pre-wrap;overflow-wrap:anywhere;min-width:2px;max-width:100%;cursor:text}.tag-text:focus{background:#fff;border-radius:4px;box-shadow:0 0 0 2px var(--focus)}
+.remove-tag{border:0;background:transparent;color:#777;padding:0 4px;font-size:19px;line-height:1.2;border-radius:5px;flex-shrink:0}.remove-tag:hover{color:var(--red);background:#ffe1df}
+.tag-entry{border:0;outline:none;box-shadow:none!important;flex:1 1 180px;min-width:140px;padding:7px 4px;background:transparent;font:inherit;direction:auto}.tag-entry::placeholder{color:#999}
+.hint{color:var(--muted);font-size:12px;margin:9px 2px 0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.actions button{min-height:44px}.copy-btn{grid-column:1/-1;background:var(--green);color:#fff;border-color:var(--green);font-weight:700;min-height:52px;font-size:16px}.copy-btn:hover{background:#126b32;color:white}
+.notice{display:none;padding:10px 12px;border-radius:9px;margin-top:12px;font-size:13px}.notice.show{display:block}.notice.success{background:var(--greenbg);color:#176b35}.notice.error{background:var(--redbg);color:var(--red)}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:7px}.field{margin:12px 0}textarea{width:100%;min-height:74px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px;font:13px/1.7 Tahoma,Arial,sans-serif;direction:ltr;text-align:left} .field-note{font-size:12px;color:var(--muted);margin:5px 0 0}
+.mode-row{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:#555;margin-top:10px}.mode-row input{margin-top:6px}
+@media(max-width:600px){.wrap{margin:18px auto;padding:0 10px}.panel{padding:14px}.heading h1{font-size:21px}.actions{grid-template-columns:1fr}.copy-btn{grid-column:auto}.tag-area{min-height:100px}.tag-entry{flex-basis:100%}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="heading">
+    <h1>مدیریت و پاک‌سازی تگ‌ها</h1>
+    <p>تگ‌ها را تایپ یا مستقیماً در کادر زیر Paste کنید؛ هر تگ به یک بلوک مستقل تبدیل می‌شود.</p>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>تگ‌ها</h2>
+      <button id="clearAll" class="small-danger" type="button">پاک کردن همه بلوک‌ها</button>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat">تعداد کل تگ‌ها <strong id="totalCount">۰</strong></div>
+      <div class="stat bad">تگ‌های تکراری <strong id="duplicateCount">۰</strong></div>
+      <div class="stat bad">تگ‌های نامعتبر <strong id="invalidCount">۰</strong></div>
+    </div>
+    <div id="tagArea" class="tag-area" aria-label="کادر ورود و مدیریت تگ‌ها">
+      <input id="tagEntry" class="tag-entry" type="text" autocomplete="off" placeholder="تگ را بنویسید و Enter یا کاما بزنید…" aria-label="ورود تگ">
+    </div>
+    <p class="hint">Enter یا کاما برای ثبت تگ؛ Paste چندتگی با کاما، کامای فارسی، سمی‌کالن یا خط جدید پشتیبانی می‌شود. برای ویرایش روی متن تگ کلیک کنید.</p>
+    <div class="actions">
+      <button id="cleanBtn" type="button">پاک کردن اشتباه‌ها</button>
+      <button id="sortBtn" type="button">سورت تگ‌ها</button>
+      <button id="copyBtn" class="copy-btn" type="button">کپی تگ‌ها</button>
+    </div>
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>تنظیمات اعتبارسنجی</h2></div>
+    <div class="field">
+      <label for="invalidChars">فهرست کاراکترهای غیرمجاز</label>
+      <textarea id="invalidChars" spellcheck="false"># / \ . , ، ; ؛ : ! ? @ $ % ^ & * ( ) [ ] { } + = | ~ ` " ' < > _</textarea>
+      <p class="field-note">کاراکترها را به فهرست اضافه یا از آن حذف کنید. در حالت پیش‌فرض، فقط حروف فارسی/عربی/انگلیسی، اعداد، فاصله و یک خط تیره مجازند؛ بنابراین سایر نمادها و ایموجی‌ها نیز نامعتبرند.</p>
+    </div>
+    <label class="mode-row"><input id="listOnlyMode" type="checkbox"> فقط فهرست بالا را ملاک کاراکترهای غیرمجاز قرار بده (سایر نمادها، از جمله ایموجی، در صورت نبودن در فهرست ممکن است مجاز بمانند).</label>
+  </section>
+</main>
+<script>
+(function(){
+  "use strict";
+  var area = document.getElementById("tagArea");
+  var entry = document.getElementById("tagEntry");
+  var notice = document.getElementById("notice");
+  var invalidChars = document.getElementById("invalidChars");
+  var listOnlyMode = document.getElementById("listOnlyMode");
+  var serial = 0;
+
+  function showNotice(message, type){
+    notice.textContent = message;
+    notice.className = "notice show " + (type || "success");
+  }
+  function hideNotice(){ notice.className = "notice"; notice.textContent = ""; }
+  function normalizeForCompare(value){
+    return String(value).trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  }
+  function getInvalidCharacterSet(){
+    var set = Object.create(null);
+    Array.from(invalidChars.value).forEach(function(ch){ if(!/\s/.test(ch)) set[ch] = true; });
+    return set;
+  }
+  // تابع مستقل اعتبارسنجی؛ قواعد قابل تغییر در همین تابع متمرکز شده‌اند.
+  function validateTag(value){
+    var raw = String(value);
+    var text = raw.trim();
+    var errors = [];
+    if(!text) errors.push("empty");
+    if(raw !== text) errors.push("outer-space");
+    if(/-{2,}/.test(text)) errors.push("multiple-hyphens");
+    var customSet = getInvalidCharacterSet();
+    var invalid = false;
+    Array.from(text).forEach(function(ch){
+      if(customSet[ch]) invalid = true;
+      if(!listOnlyMode.checked && !/[\p{Script=Arabic}A-Za-z0-9\s-]/u.test(ch)) invalid = true;
+      if(listOnlyMode.checked && /[\uD800-\uDBFF]/.test(ch)) invalid = true;
+    });
+    if(invalid) errors.push("invalid-character");
+    return {valid: errors.length === 0, errors: errors};
+  }
+  function allChips(){
+    return Array.prototype.slice.call(area.querySelectorAll(".tag-chip"));
+  }
+  function getChipText(chip){
+    var text = chip.querySelector(".tag-text");
+    return text ? text.textContent : "";
+  }
+  function refresh(){
+    var chips = allChips();
+    var frequencies = Object.create(null);
+    chips.forEach(function(chip){
+      var key = normalizeForCompare(getChipText(chip));
+      if(key) frequencies[key] = (frequencies[key] || 0) + 1;
+    });
+    var duplicateCount = 0, invalidCount = 0;
+    chips.forEach(function(chip){
+      var text = getChipText(chip);
+      var key = normalizeForCompare(text);
+      var duplicate = !!key && frequencies[key] > 1;
+      var result = validateTag(text);
+      chip.classList.toggle("duplicate", duplicate);
+      chip.classList.toggle("invalid", !result.valid || duplicate);
+      chip.title = [!result.valid ? "نامعتبر" : "", duplicate ? "تکراری" : ""].filter(Boolean).join(" و ");
+      if(duplicate) duplicateCount++;
+      if(!result.valid) invalidCount++;
+    });
+    document.getElementById("totalCount").textContent = toPersian(chips.length);
+    document.getElementById("duplicateCount").textContent = toPersian(duplicateCount);
+    document.getElementById("invalidCount").textContent = toPersian(invalidCount);
+  }
+  function toPersian(n){ return String(n).replace(/\d/g, function(d){return "۰۱۲۳۴۵۶۷۸۹"[d];}); }
+  function createChip(value){
+    var chip = document.createElement("span");
+    chip.className = "tag-chip";
+    chip.dataset.id = String(++serial);
+    var text = document.createElement("span");
+    text.className = "tag-text";
+    text.textContent = value;
+    text.tabIndex = 0;
+    text.setAttribute("role","textbox");
+    text.setAttribute("aria-label","ویرایش تگ");
+    text.addEventListener("click", function(e){
+      e.stopPropagation();
+      if(text.isContentEditable) return;
+      text.contentEditable = "true";
+      text.focus();
+      var range = document.createRange();
+      range.selectNodeContents(text);
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(range);
+    });
+    function finishEdit(){
+      if(!text.isContentEditable) return;
+      text.contentEditable = "false";
+      text.textContent = text.textContent.trim();
+      refresh();
+    }
+    text.addEventListener("keydown", function(e){
+      if(e.key === "Enter"){ e.preventDefault(); finishEdit(); entry.focus(); }
+      if(e.key === "Escape"){ e.preventDefault(); finishEdit(); entry.focus(); }
+    });
+    text.addEventListener("blur", finishEdit);
+    var remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-tag";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label","حذف این تگ");
+    // جلوگیری از انتشار کلیک؛ حذف هرگز عملیات کپی را اجرا نمی‌کند.
+    remove.addEventListener("click", function(e){
+      e.preventDefault(); e.stopPropagation();
+      chip.remove();
+      refresh();
+      hideNotice();
+      entry.focus();
+    });
+    chip.appendChild(text);
+    chip.appendChild(remove);
+    area.insertBefore(chip, entry);
+  }
+  function addTag(value){
+    var clean = String(value).trim();
+    if(!clean) return;
+    createChip(clean);
+    refresh();
+  }
+  function parseMany(value){
+    return String(value).split(/[,\u060C;\u061B\r\n]+/).map(function(s){return s.trim();}).filter(Boolean);
+  }
+  function commitEntry(){
+    var value = entry.value.trim();
+    if(value){ addTag(value); entry.value = ""; }
+  }
+
+  entry.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){
+      e.preventDefault();
+      commitEntry();
+      hideNotice();
+    } else if(e.key === "," || e.key === "،" || e.key === ";" || e.key === "؛"){
+      e.preventDefault();
+      commitEntry();
+    } else if(e.key === "Backspace" && !entry.value){
+      var chips = allChips();
+      if(chips.length){ var last = chips[chips.length-1]; last.remove(); refresh(); }
+    }
+  });
+  entry.addEventListener("input", function(){
+    // پشتیبانی از تایپ/ورود چند جداکننده بدون حذف متن ناقص انتهایی.
+    var value = entry.value;
+    if(/[,\u060C;\u061B\r\n]/.test(value)){
+      var parts = value.split(/[,\u060C;\u061B\r\n]/);
+      entry.value = parts.pop();
+      parts.forEach(addTag);
+      hideNotice();
+    }
+  });
+  entry.addEventListener("paste", function(e){
+    var pasted = (e.clipboardData || window.clipboardData).getData("text");
+    if(/[,\u060C;\u061B\r\n]/.test(pasted)){
+      e.preventDefault();
+      var parts = parseMany(pasted);
+      var current = entry.value.trim();
+      if(current) addTag(current);
+      parts.forEach(addTag);
+      entry.value = "";
+      hideNotice();
+      entry.focus();
+    }
+  });
+  area.addEventListener("click", function(e){
+    if(e.target === area) entry.focus();
+  });
+
+  document.getElementById("clearAll").addEventListener("click", function(){
+    if(!allChips().length && !entry.value){ showNotice("همه بلوک‌ها از قبل خالی هستند.","success"); return; }
+    if(!window.confirm("تمام تگ‌ها و متن ناقص ورودی پاک شوند؟")) return;
+    allChips().forEach(function(chip){chip.remove();});
+    entry.value = "";
+    refresh(); showNotice("همه بلوک‌ها پاک شدند.","success"); entry.focus();
+  });
+  document.getElementById("cleanBtn").addEventListener("click", function(){
+    var removed = 0, seen = Object.create(null);
+    allChips().forEach(function(chip){
+      var text = getChipText(chip);
+      var key = normalizeForCompare(text);
+      var valid = validateTag(text).valid;
+      if(!valid || !key || seen[key]){ chip.remove(); removed++; }
+      else seen[key] = true;
+    });
+    refresh();
+    showNotice(removed ? toPersian(removed) + " تگ حذف شد." : "تگی برای پاک‌سازی پیدا نشد.","success");
+    entry.focus();
+  });
+  document.getElementById("sortBtn").addEventListener("click", function(){
+    var chips = allChips();
+    var collator;
+    try { collator = new Intl.Collator("fa", {sensitivity:"base", numeric:true}); }
+    catch(e){ collator = new Intl.Collator(undefined, {sensitivity:"base", numeric:true}); }
+    chips.sort(function(a,b){return collator.compare(getChipText(a).trim(),getChipText(b).trim());});
+    chips.forEach(function(chip){area.insertBefore(chip,entry);});
+    refresh(); showNotice("تگ‌ها مرتب شدند؛ هیچ تگی حذف یا تغییر نکرد.","success"); entry.focus();
+  });
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; ta.style.left = "-9999px";
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch(e) { ok = false; }
+    ta.remove(); return ok;
+  }
+  document.getElementById("copyBtn").addEventListener("click", async function(){
+    var text = allChips().map(function(chip){return getChipText(chip).trim();}).filter(Boolean).join(", ");
+    if(!text){ showNotice("تگی برای کپی کردن وجود ندارد.","error"); return; }
+    try{
+      if(navigator.clipboard && window.isSecureContext){
+        await navigator.clipboard.writeText(text);
+        showNotice("تگ‌ها با موفقیت کپی شدند.","success");
+      } else if(fallbackCopy(text)){
+        showNotice("تگ‌ها با موفقیت کپی شدند.","success");
+      } else {
+        showNotice("کپی خودکار انجام نشد؛ اجازه دسترسی Clipboard را بررسی کنید.","error");
+      }
+    }catch(err){
+      if(fallbackCopy(text)) showNotice("تگ‌ها با موفقیت کپی شدند.","success");
+      else showNotice("کپی ناموفق بود؛ مرورگر اجازه دسترسی به Clipboard نداد.","error");
+    }
+  });
+  invalidChars.addEventListener("input", refresh);
+  listOnlyMode.addEventListener("change", refresh);
+  refresh();
+})();
+</script>
+</body>
+</html>
