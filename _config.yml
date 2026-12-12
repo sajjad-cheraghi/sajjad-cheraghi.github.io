@@ -1,0 +1,42 @@
+title: Sajjad Cheraghi
+tagline: Freelance Motion Designer
+description: >-
+  Portfolio of Sajjad Cheraghi, freelance motion designer: explainer videos,
+  motion graphics, character animation, game design and Adobe extensions.
+url: "https://sajjad-cheraghi.ir"
+baseurl: ""
+lang: en
+locale: en_US
+author:
+  name: Sajjad Cheraghi
+social:
+  name: Sajjad Cheraghi
+  links:
+    - https://www.linkedin.com/in/sajjad-cheraghi/
+    - https://github.com/Sajjad-cheraghi
+logo: /image/favicon.png
+
+# Add your Google Search Console verification code here:
+# google_site_verification: ""
+
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      seo:
+        type: WebPage
+  - scope:
+      path: apps/**/assets
+    values:
+      sitemap: false
+
+exclude:
+  - README.md
+  - SETUP.md
+  - Gemfile
+  - Gemfile.lock
+  - vendor

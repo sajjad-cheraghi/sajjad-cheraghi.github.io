@@ -1,0 +1,9 @@
+{% assign projects = site.pages | where: "project", true | sort: "order" %}
+<div class="my-projects-slider">
+  {% for project in projects %}
+  <a class="project" href="{{ project.url | relative_url }}" data-modal="{{ project.modal_title | escape }}">
+    <span class="title">{{ project.card_title }}</span>
+    <img src="{{ project.image | relative_url }}" alt="{{ project.title | escape }}" width="250" height="250" class="cover" loading="lazy">
+  </a>
+  {% endfor %}
+</div>

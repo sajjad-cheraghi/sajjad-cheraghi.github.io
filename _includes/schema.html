@@ -1,0 +1,38 @@
+{% if page.url == "/" %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": {{ site.author.name | jsonify }},
+  "url": {{ '/' | absolute_url | jsonify }},
+  "image": {{ '/image/sajjad-cheraghi.jpg' | absolute_url | jsonify }},
+  "jobTitle": {{ site.tagline | jsonify }},
+  "knowsAbout": ["Motion graphics", "Animation", "Explainer videos", "Game design", "Adobe After Effects"],
+  "sameAs": {{ site.social.links | jsonify }}
+}
+</script>
+{% elsif page.project %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CreativeWork",
+      "name": {{ page.title | jsonify }},
+      "description": {{ page.description | jsonify }},
+      "url": {{ page.url | absolute_url | jsonify }},
+      "image": {{ page.image | absolute_url | jsonify }},
+      "creator": { "@type": "Person", "name": {{ site.author.name | jsonify }}, "url": {{ '/' | absolute_url | jsonify }} }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": {{ '/' | absolute_url | jsonify }} },
+        { "@type": "ListItem", "position": 2, "name": "Projects", "item": {{ '/projects/' | absolute_url | jsonify }} },
+        { "@type": "ListItem", "position": 3, "name": {{ page.title | jsonify }}, "item": {{ page.url | absolute_url | jsonify }} }
+      ]
+    }
+  ]
+}
+</script>
+{% endif %}
